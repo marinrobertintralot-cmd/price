@@ -1,0 +1,108 @@
+# Best Price SPA
+
+## Istruzioni
+1. Inserisci la tua chiave SerpAPI in `app.js`:
+```js
+const API_KEY = "e50ba2399be9404c8a9f21e38e38202a";
+```
+2. Apri `index.html` in un browser moderno.
+3. Inserisci il prodotto e premi Cerca.
+
+### Nota
+Chiave visibile nel codice (chiunque può vederla).
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Best Price — Confronto prezzi</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="light">
+  <main id="app" class="container">
+    <header class="app-header">
+      <h1>Best Price</h1>
+      <div class="header-controls">
+        <label class="switch"><input id="themeToggle" type="checkbox"><span class="slider"></span></label>
+      </div>
+    </header>
+    <section class="search-panel">
+      <div class="search-controls">
+        <input id="queryInput" placeholder="Cerca prodotto..." aria-label="Cerca prodotto">
+        <input id="fileInput" type="file" accept="image/*">
+        <button id="searchBtn">Cerca</button>
+      </div>
+    </section>
+    <section class="results">
+      <main class="results-list">
+        <div id="status" class="status">Pronto. Inserisci una ricerca.</div>
+        <ul id="results" class="items" role="list"></ul>
+      </main>
+    </section>
+  </main>
+  <script src="app.js" defer></script>
+</body>
+</html>
+
+/* Stile semplice */
+body{margin:0;font-family:Arial;background:#f4f4f6}
+[data-theme='bestgray']{background:#111214;color:#9aa0a6}
+.container{padding:16px}
+.search-controls{display:flex;gap:8px;margin-bottom:12px}
+.items{list-style:none;padding:0}
+.item{display:flex;gap:8px;border:1px solid #ccc;padding:8px;border-radius:8px}
+.item img{width:80px;height:80px;object-fit:cover}
+
+/* Best Price SPA */
+const API_KEY = "e50ba2399be9404c8a9f21e38e38202a"; // <- Inserisci qui la tua chiave SerpAPI
+const queryInput = document.getElementById('queryInput');
+const fileInput = document.getElementById('fileInput');
+const searchBtn = document.getElementById('searchBtn');
+const resultsEl = document.getElementById('results');
+const statusEl = document.getElementById('status');
+const themeToggle = document.getElementById('themeToggle');
+
+themeToggle.addEventListener('change', ()=>{
+  document.body.setAttribute('data-theme', themeToggle.checked ? 'bestgray':'light');
+});
+
+async function searchProduct(query){
+  if(!query){ setStatus('Inserisci una query'); return; }
+  setStatus('Ricerca in corso...');
+  try{
+    const params = new URLSearchParams({engine:'google_shopping', q:query, api_key:API_KEY});
+    const url = `https://serpapi.com/search.json?${params.toString()}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    const items = (data.shopping_results||[]).slice(0,20).map(item=>({
+      title:item.title||'',
+      price:item.price||'0',
+      currency:'€',
+      link:item.link||'#',
+      image:item.thumbnail||'https://via.placeholder.com/80',
+      site:item.source||''
+    }));
+    renderResults(items);
+  }catch(e){ console.error(e); setStatus('Errore API'); }
+}
+
+function renderResults(items){
+  resultsEl.innerHTML='';
+  items.forEach(it=>{
+    const li = document.createElement('li');
+    li.className='item';
+    li.innerHTML=`<img src="${it.image}" alt="${it.title}">
+      <div>
+        <div>${it.title}</div>
+        <div>${it.currency} ${it.price}</div>
+        <div>${it.site}</div>
+        <div><a href="${it.link}" target="_blank">Apri</a></div>
+      </div>`;
+    resultsEl.appendChild(li);
+  });
+  setStatus(`Trovati ${items.length} risultati`);
+}
+
+function setStatus(text){ statusEl.textContent=text; }
+
+searchBtn.addEventListener('click', ()=>searchProduct(queryInput.value));
